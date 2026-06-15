@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>.container 响应式断点演示</title>
+  <link rel="stylesheet" href="container.css">
+  <style>
+    /* 演示专用样式 */
+    * { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      line-height: 1.6;
+    }
+
+    /* 断点指示器 —— 固定于页面顶部，实时显示当前断点 */
+    .breakpoint-indicator {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 8px 16px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      transition: background 0.3s ease;
+      background: #86868b;
+      color: #fff;
+    }
+    .breakpoint-indicator::after {
+      content: "XS — < 640px（移动端基础样式）";
+    }
+    @media screen and (min-width: 640px) {
+      .breakpoint-indicator {
+        background: #0071e3;
+      }
+      .breakpoint-indicator::after {
+        content: "SM — >= 640px（小屏）";
+      }
+    }
+    @media screen and (min-width: 768px) {
+      .breakpoint-indicator {
+        background: #30d158;
+      }
+      .breakpoint-indicator::after {
+        content: "MD — >= 768px（中屏）";
+      }
+    }
+    @media screen and (min-width: 1024px) {
+      .breakpoint-indicator {
+        background: #ff6723;
+      }
+      .breakpoint-indicator::after {
+        content: "LG — >= 1024px（大屏）";
+      }
+    }
+
+    /* 演示内容区域 */
+    .demo-section {
+      padding-top: 56px;
+    }
+    .demo-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .demo-card h2 {
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+    .demo-card p {
+      font-size: 14px;
+      color: #6e6e73;
+    }
+
+    /* 响应式网格 —— 展示容器内布局 */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media screen and (min-width: 640px) {
+      .demo-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media screen and (min-width: 768px) {
+      .demo-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    @media screen and (min-width: 1024px) {
+      .demo-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .grid-item {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* Safari 检测提示 */
+    .safari-notice {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+      font-size: 13px;
+      display: none;
+    }
+    @supports (-webkit-appearance: none) and (not (-moz-appearance: none)) {
+      .safari-notice {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 断点指示器 -->
+  <div class="breakpoint-indicator"></div>
+
+  <!-- 主演示区域 -->
+  <div class="demo-section">
+    <div class="container">
+
+      <!-- 标题区 -->
+      <div class="demo-card" style="margin-top: 24px;">
+        <h2>.container 响应式断点演示</h2>
+        <p>拖动浏览器窗口宽度，观察顶部断点指示器和下方网格布局的变化。</p>
+        <p style="margin-top: 8px;">
+          <strong>断点值：</strong>sm = 640px &nbsp;|&nbsp; md = 768px &nbsp;|&nbsp; lg = 1024px
+        </p>
+      </div>
+
+      <!-- Safari 兼容性提示 -->
+      <div class="safari-notice">
+        <strong>Safari 检测：</strong> 当前浏览器为 WebKit 内核。已自动应用亚像素断点修复。
+        请参考文档了解 macOS Safari 对 <code>min-width</code> 的解析差异。
+      </div>
+
+      <!-- 网格布局演示 -->
+      <div class="demo-card">
+        <h2>响应式网格</h2>
+        <p>网格列数随断点变化：1列(XS) &rarr; 2列(SM) &rarr; 3列(MD) &rarr; 4列(LG)</p>
+        <div class="demo-grid">
+          <div class="grid-item">Item 1</div>
+          <div class="grid-item">Item 2</div>
+          <div class="grid-item">Item 3</div>
+          <div class="grid-item">Item 4</div>
+        </div>
+      </div>
+
+      <!-- 容器宽度演示 -->
+      <div class="demo-card">
+        <h2>容器 max-width 变化</h2>
+        <p>当前 .container 的 max-width 受断点控制，观察容器左右留白随窗口缩放的变化。</p>
+        <table style="width:100%; margin-top: 12px; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="border-bottom: 2px solid #e5e5ea;">
+              <th style="padding: 8px; text-align: left;">断点</th>
+              <th style="padding: 8px; text-align: left;">min-width</th>
+              <th style="padding: 8px; text-align: left;">max-width</th>
+              <th style="padding: 8px; text-align: left;">padding</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid #e5e5ea;">
+              <td style="padding: 8px;">XS (默认)</td>
+              <td style="padding: 8px;">—</td>
+              <td style="padding: 8px;">100%</td>
+              <td style="padding: 8px;">16px</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #e5e5ea;">
+              <td style="padding: 8px;">SM</td>
+              <td style="padding: 8px;">640px</td>
+              <td style="padding: 8px;">640px</td>
+              <td style="padding: 8px;">24px</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #e5e5ea;">
+              <td style="padding: 8px;">MD</td>
+              <td style="padding: 8px;">768px</td>
+              <td style="padding: 8px;">768px</td>
+              <td style="padding: 8px;">32px</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px;">LG</td>
+              <td style="padding: 8px;">1024px</td>
+              <td style="padding: 8px;">1024px</td>
+              <td style="padding: 8px;">40px</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

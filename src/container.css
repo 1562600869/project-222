@@ -1,0 +1,72 @@
+/* ==========================================================================
+   .container 响应式断点系统
+   断点: sm(640px) / md(768px) / lg(1024px)
+   策略: Mobile First — 使用 min-width 媒体查询逐级增强
+   ========================================================================== */
+
+/* ---------- 基础样式（移动端优先，< 640px） ---------- */
+.container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+  box-sizing: border-box;
+}
+
+/* ---------- sm: 小屏设备（>= 640px） ---------- */
+/* 手机横屏、大屏手机 */
+@media screen and (min-width: 640px) {
+  .container {
+    max-width: 640px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+/* ---------- md: 中屏设备（>= 768px） ---------- */
+/* 平板竖屏、小尺寸笔记本 */
+@media screen and (min-width: 768px) {
+  .container {
+    max-width: 768px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+/* ---------- lg: 大屏设备（>= 1024px） ---------- */
+/* 桌面显示器、笔记本横屏 */
+@media screen and (min-width: 1024px) {
+  .container {
+    max-width: 1024px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+}
+
+/* ==========================================================================
+   macOS Safari 兼容性修复
+   --------------------------------------------------------------------------
+   Safari 在 macOS 下对 min-width 的解析存在以下已知差异，需额外处理：
+   1. 亚像素渲染导致断点边界出现 1px 间隙
+   2. viewport 宽度计算不含滚动条（与 Firefox 行为不同）
+   3. 缩放时 min-width 可能基于 CSS 像素而非物理像素
+   使用 0.02px 偏移量消除亚像素间隙问题
+   ========================================================================== */
+
+/* Safari-only hack: 使用 @supports 检测 WebKit 引擎 */
+@supports (-webkit-appearance: none) and (not (-moz-appearance: none)) {
+  /* sm 断点修复 */
+  @media screen and (min-width: 640px) and (max-width: 767.98px) {
+    .container {
+      max-width: 639.98px; /* 避免与 md 断点在亚像素级别重叠 */
+    }
+  }
+
+  /* md 断点修复 */
+  @media screen and (min-width: 768px) and (max-width: 1023.98px) {
+    .container {
+      max-width: 767.98px; /* 避免与 lg 断点在亚像素级别重叠 */
+    }
+  }
+}
