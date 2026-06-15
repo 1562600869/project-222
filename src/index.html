@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <!-- 关键：没有这行 viewport，macOS/iOS Safari 会按 980px 的默认布局视口
+       来评估媒体查询，导致 min-width 断点在真机/缩放下提前或延迟触发。 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>.container 响应式断点使用文档</title>
+
+  <!-- 引入被文档化的真实样式，便于页面底部的实时演示直接生效 -->
+  <link rel="stylesheet" href="container.css" />
+
+  <!-- 以下仅为本说明页自身的排版样式，与 .container 的实现无关 -->
+  <style>
+    :root {
+      --fg: #1f2328;
+      --muted: #57606a;
+      --line: #d0d7de;
+      --bg-soft: #f6f8fa;
+      --accent: #0969da;
+      --warn-bg: #fff8c5;
+      --warn-line: #d4a72c;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--fg);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #fff;
+    }
+    .page { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .25rem; }
+    h2 { font-size: 1.3rem; margin: 2.4rem 0 .8rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+    h3 { font-size: 1.05rem; margin: 1.4rem 0 .5rem; }
+    p, li { color: var(--fg); }
+    .lede { color: var(--muted); font-size: 1.05rem; margin-top: .25rem; }
+    code {
+      font-family: var(--mono);
+      font-size: .9em;
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: .1em .35em;
+    }
+    pre {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code { background: none; border: 0; padding: 0; font-size: .85rem; }
+    table { border-collapse: collapse; width: 100%; margin: .6rem 0 1rem; font-size: .95rem; }
+    th, td { border: 1px solid var(--line); padding: .55rem .7rem; text-align: left; vertical-align: top; }
+    th { background: var(--bg-soft); }
+    .note {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      border-radius: 8px;
+      padding: .85rem 1rem;
+      margin: 1rem 0;
+    }
+    .note strong { display: block; margin-bottom: .25rem; }
+    ul { padding-left: 1.25rem; }
+    li { margin: .3rem 0; }
+
+    /* 实时演示用：给 .container 一个可见边框与背景，并随宽度变色 */
+    .demo-wrap { background: repeating-linear-gradient(45deg,#eef2f6,#eef2f6 10px,#e7edf3 10px,#e7edf3 20px); padding: 1rem 0; border:1px solid var(--line); border-radius:8px; }
+    .demo .container {
+      background: #ddf4ff;
+      border: 2px dashed var(--accent);
+      padding-top: 1.25rem;
+      padding-bottom: 1.25rem;
+      text-align: center;
+      transition: max-width .15s ease;
+    }
+    .readout { font-family: var(--mono); font-size: .9rem; color: var(--muted); margin:.4rem 0 0; }
+    .readout b { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1><code>.container</code> 响应式断点使用文档</h1>
+    <p class="lede">移动优先（mobile-first）方案：用 <code>min-width</code> 配合 <code>@media</code>
+      实现 sm / md / lg 三级最大宽度切换，并说明 macOS Safari 对 <code>min-width</code> 的解析差异与规避方法。</p>
+
+    <h2>1. 断点一览</h2>
+    <table>
+      <thead>
+        <tr><th>断点</th><th>媒体查询</th><th>生效视口宽度</th><th><code>.container</code> max-width</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>（基础）</td><td>—</td><td>&lt; 640px</td><td><code>100%</code>（占满父级）</td></tr>
+        <tr><td><b>sm</b></td><td><code>@media (min-width: 640px)</code></td><td>≥ 640px</td><td><code>640px</code></td></tr>
+        <tr><td><b>md</b></td><td><code>@media (min-width: 768px)</code></td><td>≥ 768px</td><td><code>768px</code></td></tr>
+        <tr><td><b>lg</b></td><td><code>@media (min-width: 1024px)</code></td><td>≥ 1024px</td><td><code>1024px</code></td></tr>
+      </tbody>
+    </table>
+    <p><code>min-width</code> 是<strong>闭区间（&ge;）</strong>：当视口恰好等于 640px 时，sm 规则即生效；
+      恰好 768px 时 md 生效，依此类推。各级只用 <code>min-width</code> 单向递进，后一级仅覆盖前一级的
+      <code>max-width</code>，规则之间没有重叠区间。</p>
+
+    <h2>2. 用法</h2>
+    <h3>2.1 引入样式</h3>
+    <pre><code>&lt;link rel="stylesheet" href="container.css"&gt;</code></pre>
+    <h3>2.2 套用到布局</h3>
+    <pre><code>&lt;div class="container"&gt;
+  &lt;!-- 你的内容会被水平居中，并随断点限制最大宽度 --&gt;
+&lt;/div&gt;</code></pre>
+    <h3>2.3 完整 CSS（移动优先）</h3>
+    <pre><code>.container {
+  width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: 1rem;
+  padding-left: 1rem;
+  box-sizing: border-box;
+}
+
+@media (min-width: 640px)  { .container { max-width: 640px; } }   /* sm */
+@media (min-width: 768px)  { .container { max-width: 768px; } }   /* md */
+@media (min-width: 1024px) { .container { max-width: 1024px; } }  /* lg */</code></pre>
+
+    <h2>3. 为什么用 <code>min-width</code> 而不是 <code>max-width</code>？</h2>
+    <ul>
+      <li><strong>避免边界重叠：</strong>若同时写 <code>(min-width: 640px)</code> 与
+        <code>(max-width: 640px)</code>，在视口恰为 640px 时两条规则<strong>会同时命中</strong>，
+        造成样式冲突；纯 <code>min-width</code> 递进天然不存在这个区间重叠。</li>
+      <li><strong>无样式空档：</strong>每一级只覆盖上一级，任何视口宽度都恰有一组生效规则，不会漏档。</li>
+      <li><strong>渐进增强：</strong>默认就是窄屏可用的 <code>100%</code>，越宽追加越多限制，符合移动优先理念。</li>
+    </ul>
+
+    <h2>4. macOS Safari 对 <code>min-width</code> 的解析差异 ⚠️</h2>
+
+    <div class="note">
+      <strong>必读：viewport meta 决定一切</strong>
+      macOS / iOS Safari 若缺少
+      <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>，
+      会以默认布局视口（约 <code>980px</code>）评估媒体查询，导致 <code>min-width</code> 断点
+      在真机或缩放时<strong>提前或延迟触发</strong>。本页 <code>&lt;head&gt;</code> 已正确设置。
+    </div>
+
+    <h3>4.1 媒体查询宽度 ≠ <code>100vw</code>（滚动条差异）</h3>
+    <p>媒体查询的 <code>min-width</code> 以<strong>视口宽度</strong>为准。macOS 默认使用<strong>覆盖式（overlay）滚动条</strong>，
+      不占布局宽度，因此视口宽度 ≈ 窗口可视宽度；而 Windows/部分 Linux 的<strong>经典滚动条</strong>会占用约
+      15–17px，使 <code>100vw</code> 与媒体查询命中点产生偏差。结果：同样按 macOS 调好的断点，
+      在带经典滚动条的环境里 <code>100vw</code> 可能横向溢出。
+      规避：容器用 <code>width: 100%</code> 而非 <code>100vw</code>，并加 <code>box-sizing: border-box</code>。</p>
+
+    <h3>4.2 亚像素与缩放取整</h3>
+    <p>Safari 以<strong>亚像素精度</strong>评估媒体查询长度。在 Retina 屏或页面被缩放（如 90% / 110%）时，
+      等效 CSS 像素可能为小数，导致在 <code>640px</code> 这种整数边界附近，Safari 与 Chrome 的命中时机
+      可能相差约 1px。规避：<strong>不要依赖像素级精确的边界行为</strong>；本方案的 <code>min-width</code>
+      单向递进即便边界有 ±1px 抖动也只是“早一点/晚一点”切换，不会出现样式空档或冲突。</p>
+
+    <h3>4.3 若必须用区间查询：上界回退 0.02px</h3>
+    <p>当确需 <code>min + max</code> 的“区间型”断点时，为规避 macOS/iOS Safari 在整数边界上
+      min 与 max 同时命中的历史问题，请把上界减 <code>0.02px</code>（与 Bootstrap 一致）：</p>
+    <pre><code>/* 仅 sm 区间：640px ~ 767.98px */
+@media (min-width: 640px) and (max-width: 767.98px) {
+  .container { /* ... */ }
+}</code></pre>
+    <p>使用 <code>767.98px</code> 而非 <code>767px</code> 或 <code>767.99px</code>，是因为 WebKit 对这两者的取整
+      在不同版本上并不稳定，<code>0.02px</code> 是经过广泛验证的安全间隙。</p>
+
+    <h3>4.4 动态视口的重新评估</h3>
+    <p>iOS Safari 在地址栏显隐、键盘弹出等导致视口动态变化时，媒体查询的重算时机可能滞后。
+      桌面 macOS 上拖拽改变窗口大小通常即时生效；若做程序化测试，建议在 <code>resize</code> 后
+      读取 <code>window.matchMedia(...)</code> 以确认状态，而非假设立即更新。</p>
+
+    <h2>5. 兼容性自检清单</h2>
+    <ul>
+      <li>✅ 已设置 <code>&lt;meta name="viewport" ...&gt;</code>（否则 Safari 断点会错位）。</li>
+      <li>✅ 仅用 <code>min-width</code> 单向递进，无 min/max 重叠区间。</li>
+      <li>✅ 容器使用 <code>width: 100%</code> + <code>box-sizing: border-box</code>，规避滚动条/溢出差异。</li>
+      <li>✅ 如需区间查询，上界统一回退 <code>0.02px</code>。</li>
+      <li>✅ 不依赖整数边界的像素级精确命中。</li>
+    </ul>
+
+    <h2>6. 实时演示</h2>
+    <p>拖动浏览器窗口改变宽度，观察 <code>.container</code> 的最大宽度在 640 / 768 / 1024px 处切换。</p>
+    <div class="demo-wrap">
+      <div class="demo">
+        <div class="container" id="demo">
+          <strong>.container</strong>
+          <p class="readout" id="readout">resize 窗口查看当前断点…</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // 仅用于演示：实时显示当前视口宽度、命中的断点与容器实际宽度。
+    var readout = document.getElementById('readout');
+    var demo = document.getElementById('demo');
+    function currentBreakpoint(w) {
+      if (w >= 1024) return 'lg (≥1024px) · max-width 1024px';
+      if (w >= 768)  return 'md (≥768px) · max-width 768px';
+      if (w >= 640)  return 'sm (≥640px) · max-width 640px';
+      return '基础 (<640px) · width 100%';
+    }
+    function update() {
+      var vw = window.innerWidth;
+      var actual = Math.round(demo.getBoundingClientRect().width);
+      readout.innerHTML =
+        '视口 <b>' + vw + 'px</b> → ' + currentBreakpoint(vw) +
+        ' ｜ 容器实测宽度 <b>' + actual + 'px</b>';
+    }
+    window.addEventListener('resize', update);
+    update();
+  </script>
+</body>
+</html>

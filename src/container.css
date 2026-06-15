@@ -1,0 +1,56 @@
+/* ==========================================================================
+   .container — 响应式容器类（移动优先 / mobile-first）
+   --------------------------------------------------------------------------
+   断点（三级宽度切换）：
+     sm  >= 640px   ->  max-width: 640px
+     md  >= 768px   ->  max-width: 768px
+     lg  >= 1024px  ->  max-width: 1024px
+
+   策略：只用 min-width 做单向递进（mobile-first）。
+   每个断点只“覆盖”上一级的 max-width，规则之间不会出现重叠区间，
+   因此在 macOS Safari 上不会触发 min/max 同时命中的边界冲突。
+   详见 index.html 中的「macOS Safari 解析差异」一节。
+   ========================================================================== */
+
+/* 基础态：小于 640px 时占满父级宽度 */
+.container {
+  width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: 1rem;
+  padding-left: 1rem;
+  /* 关键：让 padding 计入 width，避免 Safari 与其它内核在
+     “内容宽度 vs min-width 命中点”上产生额外的横向溢出差异 */
+  box-sizing: border-box;
+}
+
+/* sm: 视口 >= 640px（min-width 为闭区间，640px 这一点即命中） */
+@media (min-width: 640px) {
+  .container {
+    max-width: 640px;
+  }
+}
+
+/* md: 视口 >= 768px */
+@media (min-width: 768px) {
+  .container {
+    max-width: 768px;
+  }
+}
+
+/* lg: 视口 >= 1024px */
+@media (min-width: 1024px) {
+  .container {
+    max-width: 1024px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   参考：若确实需要“区间型”查询（min + max 同时使用），
+   为规避 macOS/iOS Safari 在整数边界上 min 与 max 同时命中的问题，
+   请把上界回退 0.02px（与 Bootstrap 相同的做法），例如：
+
+     @media (min-width: 640px) and (max-width: 767.98px) { ... }
+
+   本文件采用纯 min-width 递进，无需该 hack，这里仅作说明。
+   -------------------------------------------------------------------------- */
